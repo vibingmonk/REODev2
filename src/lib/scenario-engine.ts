@@ -18,6 +18,8 @@ export interface ParsedObjective {
   objective: string;
   target: number;
   region?: Company["region"];
+  /** False when no canned objective's keywords matched — the scenario is a fallback guess, not a real read. */
+  matched: boolean;
 }
 
 const REGION_KEYWORDS: Record<Company["region"], string[]> = {
@@ -83,6 +85,7 @@ export function parseObjective(rawText: string): ParsedObjective {
     objective: rawText.trim() || chosen.prompt,
     target: extractTarget(rawText, chosen.defaultTarget),
     region: extractRegion(rawText),
+    matched: bestMatch !== undefined,
   };
 }
 

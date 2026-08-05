@@ -49,6 +49,7 @@ export function WorkflowCanvas() {
   const executionSteps = useRunStore((s) => s.executionSteps);
   const workflow = useRunStore((s) => s.workflow);
   const updateWorkflowConfig = useRunStore((s) => s.updateWorkflowConfig);
+  const updateSegmentFilter = useRunStore((s) => s.updateSegmentFilter);
 
   if (!plan) return null;
 
@@ -80,6 +81,8 @@ export function WorkflowCanvas() {
               filters={play.segmentFilters}
               accounts={plan.accounts}
               matchedCount={plan.matchedCount}
+              editable={isPlanStage}
+              onFilterChange={updateSegmentFilter}
             />
           </WorkflowNode>
 

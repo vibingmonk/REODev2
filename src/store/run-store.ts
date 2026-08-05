@@ -60,6 +60,7 @@ interface RunState {
   setPendingAccountCount: (n: number) => void;
   setPlan: (plan: Plan | null) => void;
   updateWorkflowConfig: (partial: Partial<WorkflowConfig>) => void;
+  updateSegmentFilter: (index: number, value: string) => void;
   setExecutionStepIndex: (i: number) => void;
   setExecutionSteps: (steps: string[]) => void;
   confirmWorkflow: () => void;
@@ -135,6 +136,14 @@ export const useRunStore = create<RunState>((set, get) => ({
 
   updateWorkflowConfig: (partial) =>
     set((s) => (s.plan ? { plan: { ...s.plan, workflowConfig: { ...s.plan.workflowConfig, ...partial } } } : {})),
+
+  updateSegmentFilter: (index, value) =>
+    set((s) => {
+      if (!s.plan) return {};
+      const segmentFilters = [...s.plan.play.segmentFilters];
+      segmentFilters[index] = value;
+      return { plan: { ...s.plan, play: { ...s.plan.play, segmentFilters } } };
+    }),
 
   setExecutionStepIndex: (i) => set({ executionStepIndex: i }),
   setExecutionSteps: (steps) => set({ executionSteps: steps }),

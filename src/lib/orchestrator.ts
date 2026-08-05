@@ -198,7 +198,7 @@ const APPROVE_PATTERN = /\b(approve|approved|looks good|go ahead|ship it|do it|s
 const REJECT_PATTERN = /\b(reject|cancel|stop|no thanks|not this)\b/i;
 
 const QUESTION_STARTERS =
-  /^(what|why|how|who|when|where|which|is|are|does|do|did|can|could|should|would|will|explain|tell me|show me)\b/i;
+  /^(what|why|how|who|when|where|which)('s|s)?\b|^(is|are|does|do|did|can|could|should|would|will|explain|tell me|show me)\b/i;
 
 /** Heuristic: does this read as a genuine question rather than an objective or a plan-change instruction? */
 function looksLikeQuestion(text: string): boolean {
@@ -274,7 +274,7 @@ export function handleUserMessage(rawText: string) {
   const store = useRunStore.getState();
 
   if (store.stage === "idle" || store.stage === "confirmed") {
-    if (looksLikeQuestion(trimmed)) {
+    if (looksLikeQuestion(trimmed) || !parseObjective(trimmed).matched) {
       void handleGenericQuestion(trimmed);
       return;
     }
@@ -283,7 +283,7 @@ export function handleUserMessage(rawText: string) {
   }
 
   if (store.stage === "reasoning" && !store.plan && !store.isBusy) {
-    if (looksLikeQuestion(trimmed)) {
+    if (looksLikeQuestion(trimmed) || !parseObjective(trimmed).matched) {
       void handleGenericQuestion(trimmed);
       return;
     }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Paperclip, Send, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
+import { AtSign, Send, Sparkles } from "lucide-react";
 import { handleUserMessage } from "@/lib/orchestrator";
 import { SkillPillGrid } from "@/components/home/SkillPillGrid";
 
@@ -14,12 +14,37 @@ function timeGreeting() {
 
 export function HomeView() {
   const [value, setValue] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   function submit() {
     const trimmed = value.trim();
     if (!trimmed) return;
     void handleUserMessage(trimmed);
     setValue("");
+  }
+
+  function insertMention() {
+    const el = textareaRef.current;
+    if (!el) {
+      setValue((v) => `${v}@`);
+      return;
+    }
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? value.length;
+    setValue(value.slice(0, start) + "@" + value.slice(end));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.selectionStart = el.selectionEnd = start + 1;
+    });
+  }
+
+  function selectSkill(prompt: string) {
+    setValue(prompt);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      el?.focus();
+      el?.setSelectionRange(prompt.length, prompt.length);
+    });
   }
 
   return (
@@ -46,6 +71,7 @@ export function HomeView() {
         <div className="rounded-2xl bg-gradient-to-r from-indigo-400 via-fuchsia-400 to-amber-300 p-[1.5px] shadow-sm">
           <div className="rounded-[15px] bg-card p-4">
             <textarea
+              ref={textareaRef}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => {
@@ -59,7 +85,14 @@ export function HomeView() {
               className="w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
             <div className="mt-2 flex items-center justify-between">
-              <Paperclip className="size-4 text-muted-foreground/60" />
+              <button
+                type="button"
+                onClick={insertMention}
+                title="Mention a workflow or segment"
+                className="flex size-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <AtSign className="size-4" />
+              </button>
               <button
                 type="button"
                 onClick={submit}
@@ -73,7 +106,9 @@ export function HomeView() {
         </div>
       </div>
 
-      <SkillPillGrid />
+      <div className="w-full max-w-2xl">
+        <SkillPillGrid onSelect={selectSkill} />
+      </div>
     </div>
   );
 }
