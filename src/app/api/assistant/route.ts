@@ -50,6 +50,9 @@ export async function POST(request: Request) {
           { role: "user", content: message },
         ],
         temperature: 0.4,
+        // gpt-oss defaults to verbose hidden reasoning even for trivial prompts
+        // (~150 reasoning tokens, ~9.5s) — "low" cuts that to ~6 tokens, ~1.9s.
+        reasoning: { effort: "low" },
       }),
     });
 
