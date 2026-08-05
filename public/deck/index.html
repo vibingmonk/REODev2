@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reo Operator — A Product Thesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #FFFFFF;
+    --bg-soft: #FAFAFC;
+    --ink: #15152B;
+    --purple: #6D4CEB;
+    --purple-deep: #4F35C7;
+    --purple-light: #F1EDFC;
+    --purple-line: #E4DEFA;
+    --line: #E7E7EF;
+    --gray: #6B6B85;
+    --font-display: 'Inter', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --pad-y: clamp(.55rem, 1.6vh, .95rem);
+    --gap-lg: clamp(1.6rem, 5.5vh, 3.4rem);
+    --gap-md: clamp(1rem, 3.2vh, 2.2rem);
+    --gap-sm: clamp(.8rem, 2.2vh, 1.5rem);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); -webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--purple-light); color:var(--purple-deep);}
+
+  #deck{ height:100vh; height:100dvh; width:100%; overflow-y:scroll; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
+  .slide{
+    height:100vh; height:100dvh; width:100%; scroll-snap-align:start; scroll-snap-stop:always;
+    display:flex; align-items:center; align-items:safe center; justify-content:center;
+    padding: clamp(2rem, 9vh, 6.5rem) 7vw; position:relative; overflow-y:auto; background:var(--bg);
+  }
+  .slide:nth-child(even){ background:var(--bg-soft); }
+  .decor{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  .decor::before{
+    content:''; position:absolute; top:-10%; right:-6%; width:52%; height:60%;
+    background-image: radial-gradient(var(--line) 1.4px, transparent 1.4px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 70% 70% at 70% 20%, black, transparent 72%);
+  }
+  .decor::after{
+    content:''; position:absolute; top:-20%; left:-10%; width:55%; height:70%;
+    background: radial-gradient(circle, rgba(109,76,235,.08), transparent 70%);
+  }
+  .slide__inner{max-width:960px; width:100%; position:relative; z-index:1; margin:auto 0;}
+  .slide__inner--wide{max-width:1240px;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:.55rem; font-family:var(--font-mono); font-size:.7rem;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--purple-deep);
+    background:var(--purple-light); border:1px solid var(--purple-line);
+    padding:.55rem 1rem; border-radius:8px; margin-bottom:var(--gap-sm);
+  }
+  .badge::before{content:''; width:7px; height:7px; border-radius:2px; background:var(--purple); flex-shrink:0;}
+
+  h1,h2{font-family:var(--font-display); font-weight:800; color:var(--ink); line-height:1.12; letter-spacing:-.02em; margin:0 0 clamp(.7rem,1.8vh,1.2rem);}
+  .slide h2{font-size:clamp(1.4rem, 2.6vw + 1.4vh, 2.5rem);}
+  .slide--title h1{font-size:clamp(1.7rem, 2.6vw + 1.6vh, 3.5rem); max-width:800px;}
+  .accent{color:var(--purple);}
+
+  .lede{font-size:clamp(.95rem, .6vw + .9vh, 1.18rem); color:var(--gray); max-width:600px; line-height:1.65; margin:0 0 var(--gap-lg); font-weight:400;}
+
+  .pullquote{
+    font-family:var(--font-display); font-weight:700; font-size:clamp(1.1rem, 1vw + 1.1vh, 1.75rem);
+    color:var(--ink); text-align:center; margin:var(--gap-lg) auto 0; padding-top:clamp(1rem,2.6vh,2rem);
+    border-top:1px solid var(--line); max-width:720px;
+  }
+  .pullquote strong{color:var(--purple); font-weight:800;}
+
+  /* pipeline component */
+  .pipeline{display:flex; flex-direction:column; align-items:center; margin: var(--gap-md) 0;}
+  .pipeline--h{flex-direction:row; justify-content:center; align-items:center; flex-wrap:wrap; row-gap:.5rem; column-gap:0;}
+  .node{
+    font-family:var(--font-body); font-weight:600; font-size:.88rem; color:var(--ink);
+    background:#fff; border:1px solid var(--line); padding:var(--pad-y) 1.2rem;
+    border-radius:10px; white-space:nowrap; box-shadow:0 1px 2px rgba(20,20,50,.04);
+  }
+  .node--accent{border-color:var(--purple); color:var(--purple-deep); background:var(--purple-light);}
+  .node--ghost{color:#A7A7BC; border-style:dashed; font-weight:500; box-shadow:none;}
+  .node--lg{font-family:var(--font-display); font-weight:800; font-size:.98rem; padding:calc(var(--pad-y) + .2rem) 1.5rem;}
+
+  .connector{position:relative; background:var(--line); overflow:hidden; flex-shrink:0;}
+  .connector--v{width:2px; height:clamp(1.1rem, 3.2vh, 2.6rem); margin:0;}
+  .connector--h{height:2px; width:clamp(1.8rem, 3.2vw, 3.2rem); margin:0 .15rem; align-self:center;}
+  .connector::after{content:''; position:absolute; background:var(--purple); border-radius:2px;}
+  .connector--v::after{width:100%; height:40%; left:0; top:-40%; animation:pulseV 1.6s ease-in-out infinite;}
+  .connector--h::after{height:100%; width:40%; top:0; left:-40%; animation:pulseH 1.6s ease-in-out infinite;}
+  @keyframes pulseV{0%{top:-40%;}100%{top:100%;}}
+  @keyframes pulseH{0%{left:-40%;}100%{left:100%;}}
+
+  .split{display:grid; grid-template-columns:1fr 1fr; gap:1.8rem 3.2rem; margin-top:.6rem;}
+  .split h3{
+    font-family:var(--font-mono); font-size:.7rem; letter-spacing:.14em; text-transform:uppercase;
+    color:#A7A7BC; margin:0 0 1.1rem; text-align:center;
+  }
+  .split .col--accent h3{color:var(--purple);}
+
+  table.compare{width:100%; border-collapse:collapse; margin-top:var(--gap-lg); font-family:var(--font-body); font-size:.9rem;}
+  table.compare th{
+    text-align:left; color:#A7A7BC; font-weight:600; text-transform:uppercase;
+    letter-spacing:.09em; font-size:.66rem; font-family:var(--font-mono); padding-bottom:.65rem; border-bottom:1px solid var(--line);
+  }
+  table.compare td{padding:.75rem 0; border-bottom:1px solid var(--line); color:var(--ink); font-weight:600;}
+  table.compare td:first-child{color:var(--gray); font-weight:500;}
+  table.compare tr:last-child td{border-bottom:none;}
+
+  .objective{
+    font-family:var(--font-display); font-weight:600; font-size:clamp(.9rem,.6vw+.7vh,1.05rem); color:var(--purple-deep); background:var(--purple-light);
+    border:1px solid var(--purple-line); border-left:3px solid var(--purple); padding:1.15rem 1.6rem;
+    border-radius:10px; max-width:640px; margin:0 auto; line-height:1.55;
+  }
+
+  .stack{display:inline-flex; flex-direction:column; gap:.7rem; align-items:flex-start; max-width:600px; margin:var(--gap-lg) auto 0; padding:0; text-align:left;}
+  .stack li{list-style:none; font-family:var(--font-body); color:var(--gray); font-size:1rem; display:flex; align-items:flex-start; gap:.7rem;}
+  .stack li::before{content:'▸'; color:var(--purple); font-family:var(--font-mono); flex-shrink:0; line-height:1.5;}
+  .stack li strong{color:var(--ink); font-weight:700;}
+
+  .footnote{
+    font-family:var(--font-body); font-size:.82rem; color:#9494A8; max-width:560px; text-align:left;
+    margin:var(--gap-md) auto 0; line-height:1.55; padding-top:var(--gap-sm);
+    border-top:1px solid var(--line);
+  }
+  .footnote strong{color:var(--gray); font-weight:600;}
+
+  .emphasis{font-family:var(--font-body); font-weight:400; font-size:clamp(.95rem, .5vw+.8vh, 1.1rem); color:var(--gray); margin:0 0 .5rem; text-align:center;}
+
+  .slide--closing h1{font-size:clamp(1.35rem, 1.6vw+1.6vh, 2.5rem); max-width:820px; text-align:center; margin:0 auto var(--gap-md);}
+  .slide--closing .slide__inner{text-align:center;}
+  .cta{
+    display:inline-flex; align-items:center; gap:.5rem; font-family:var(--font-body); font-size:.92rem;
+    color:#fff; background:var(--purple); padding:1rem 2.1rem; border-radius:999px;
+    text-decoration:none; font-weight:600; box-shadow:0 4px 14px rgba(109,76,235,.28);
+  }
+  .cta:hover{background:var(--purple-deep);}
+  .cta-url{display:block; margin-top:1.1rem; font-family:var(--font-mono); font-size:.78rem; color:#A7A7BC;}
+
+  .progress{
+    position:fixed; left:1.6rem; bottom:1.4rem; font-family:var(--font-mono); font-size:.7rem;
+    color:#A7A7BC; letter-spacing:.08em; z-index:5;
+  }
+  .progress span{color:var(--purple);}
+  .dots{position:fixed; right:1.4rem; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:.6rem; z-index:5;}
+  .dot{width:8px; height:8px; border-radius:50%; background:transparent; border:1px solid var(--line); cursor:pointer; padding:0; transition:.2s;}
+  .dot.active{background:var(--purple); border-color:var(--purple); transform:scale(1.2);}
+
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr;}
+    .dots{right:.7rem;}
+    .progress{left:.7rem; bottom:.7rem;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .connector::after{animation:none; width:100%; height:100%; left:0; top:0; opacity:.5;}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"><span id="pnum">01</span> / 05</div>
+<nav class="dots" id="dots"></nav>
+
+<main id="deck">
+
+  <!-- SLIDE 1 -->
+  <section class="slide slide--title" data-index="1">
+    <div class="decor"></div>
+    <div class="slide__inner slide__inner--wide">
+      <div class="badge">Reo Operator — Product Thesis</div>
+      <h1>From GTM Intelligence → <span class="accent">GTM Delegation</span></h1>
+      <p class="lede">Reo has built the intelligence layer. What comes next?</p>
+
+      <div class="pipeline pipeline--h">
+        <div class="node">Developer Signals</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Identity</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Segments</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Workflows</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Copilot</div>
+        <div class="connector connector--h"></div>
+        <div class="node">MCP</div>
+        <div class="connector connector--h"></div>
+        <div class="node node--accent">?</div>
+      </div>
+
+      <p class="pullquote">From <strong>"Ask Reo"</strong> → <strong>"Delegate to Reo"</strong></p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 (formerly slide 3): Introducing Reo Operator -->
+  <section class="slide" data-index="2">
+    <div class="decor"></div>
+    <div class="slide__inner" style="text-align:center;">
+      <div class="badge" style="justify-content:center;">Introducing Reo Operator</div>
+      <h2>Give Reo an objective.<br>Let it build the GTM plan.</h2>
+
+      <div class="objective">"Find enterprise opportunities emerging from our OSS community."</div>
+
+      <div class="pipeline pipeline--h" style="margin-top:var(--gap-lg);">
+        <div class="node">Discover</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Qualify</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Identify Buyers</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Select Playbooks</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Generate Execution Plan</div>
+      </div>
+
+      <div class="connector connector--v" style="margin:1.1rem auto;"></div>
+      <div class="node node--accent">Review &amp; Approve</div>
+
+      <p class="pullquote">Autonomous planning. <strong>Human-controlled execution.</strong></p>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 (formerly slide 2): Copilot vs Operator -->
+  <section class="slide" data-index="3">
+    <div class="decor"></div>
+    <div class="slide__inner">
+      <div class="badge">The Shift</div>
+      <h2>Copilot Answers. Operator Plans.</h2>
+
+      <div class="split">
+        <div class="col">
+          <h3>Today</h3>
+          <div class="pipeline">
+            <div class="node">Question</div>
+            <div class="connector connector--v"></div>
+            <div class="node">Answer</div>
+            <div class="connector connector--v"></div>
+            <div class="node">Decide</div>
+            <div class="connector connector--v"></div>
+            <div class="node">Choose Workflow</div>
+            <div class="connector connector--v"></div>
+            <div class="node node--ghost">Human Executes</div>
+          </div>
+        </div>
+        <div class="col col--accent">
+          <h3>Operator</h3>
+          <div class="pipeline">
+            <div class="node node--lg">Objective</div>
+            <div class="connector connector--v"></div>
+            <div class="node">Plan</div>
+            <div class="connector connector--v"></div>
+            <div class="node">Recommended Actions</div>
+            <div class="connector connector--v"></div>
+            <div class="node node--accent">Human Approves</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="pullquote">Move the human from <strong>orchestrator → approver.</strong></p>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide" data-index="4">
+    <div class="decor"></div>
+    <div class="slide__inner" style="text-align:center;">
+      <div class="badge" style="justify-content:center;">Where Reo Builds Its Moat</div>
+      <p class="emphasis">Generic AI has reasoning.</p>
+      <h2>Reo has reasoning + <span class="accent">proprietary GTM context.</span></h2>
+
+      <div class="pipeline pipeline--h" style="margin-top:var(--gap-lg);">
+        <div class="node">Developer Signals</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Identity Graph</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Playbooks</div>
+        <div class="connector connector--h"></div>
+        <div class="node">Workflows</div>
+        <div class="connector connector--h"></div>
+        <div class="node node--accent node--lg">Reo Operator</div>
+      </div>
+
+      <ul class="stack">
+        <li><span><strong>Signals</strong>&nbsp;tell Reo what's happening.</span></li>
+        <li><span><strong>Playbooks</strong>&nbsp;tell Reo what to do.</span></li>
+        <li><span><strong>Operator</strong>&nbsp;decides what to do next.</span></li>
+        <li><span><strong>Every correction and outcome</strong>&nbsp;feeds back — compounding across every account.</span></li>
+      </ul>
+
+      <p class="footnote"><strong>Clay and others</strong> are already building agent loops like this. Reo's edge isn't the loop — it's the proprietary developer signal + identity layer feeding it.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 — CLOSING -->
+  <section class="slide slide--closing" data-index="5">
+    <div class="decor"></div>
+    <div class="slide__inner">
+      <div class="badge" style="justify-content:center;">Closing</div>
+      <h1>What if, instead of asking Reo what to do next, GTM teams could simply tell Reo what they want to achieve?</h1>
+      <a class="cta" href="https://reodev.netlify.app/" target="_blank" rel="noopener">View the prototype ↗</a>
+      <span class="cta-url">https://reodev.netlify.app/</span>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  const dotsWrap = document.getElementById('dots');
+  const pnum = document.getElementById('pnum');
+
+  slides.forEach((s, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+    dot.addEventListener('click', () => s.scrollIntoView({behavior:'smooth'}));
+    dotsWrap.appendChild(dot);
+  });
+  const dots = Array.from(dotsWrap.children);
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const idx = slides.indexOf(entry.target);
+        dots.forEach(d => d.classList.remove('active'));
+        dots[idx].classList.add('active');
+        pnum.textContent = String(idx + 1).padStart(2, '0');
+      }
+    });
+  }, { root: deck, threshold: 0.6 });
+  slides.forEach(s => observer.observe(s));
+
+  document.addEventListener('keydown', (e) => {
+    const current = slides.findIndex(s => {
+      const r = s.getBoundingClientRect();
+      return r.top >= -10 && r.top < 10;
+    });
+    let idx = current === -1 ? 0 : current;
+    if (['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)) {
+      e.preventDefault();
+      idx = Math.min(idx + 1, slides.length - 1);
+      slides[idx].scrollIntoView({behavior:'smooth'});
+    } else if (['ArrowUp','ArrowLeft','PageUp'].includes(e.key)) {
+      e.preventDefault();
+      idx = Math.max(idx - 1, 0);
+      slides[idx].scrollIntoView({behavior:'smooth'});
+    }
+  });
+</script>
+
+</body>
+</html>
