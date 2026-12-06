@@ -2,7 +2,7 @@
 
 **From "Ask Reo" to "Delegate to Reo."** A product concept and working prototype for an AI GTM agent: you give it a go-to-market objective, and it builds the plan to achieve it.
 
-**[Live demo](https://reodev.netlify.app/)** · **[Slide deck](https://reodev.netlify.app/deck)** · **[Product thesis (PDF)](./Reo%20Operator%20-%20Product%20Thesis.pdf)**
+**[Live demo](https://reodev.netlify.app/)** · **[Slide deck](https://reodev.netlify.app/deck)**
 
 ![Reo Operator home screen](docs/screenshots/home.png)
 
