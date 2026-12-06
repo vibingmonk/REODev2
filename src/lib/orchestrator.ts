@@ -1,5 +1,6 @@
 import { useRunStore } from "@/store/run-store";
 import { reasoningSteps } from "@/lib/mock-data/reasoning-steps";
+import { cannedObjectives } from "@/lib/mock-data/objectives";
 import { buildPlan, parseChangeRequest, parseObjective, SCENARIO_LABELS } from "@/lib/scenario-engine";
 import type { Company, Plan } from "@/lib/types";
 
@@ -207,28 +208,115 @@ function looksLikeQuestion(text: string): boolean {
   return QUESTION_STARTERS.test(trimmed);
 }
 
-function buildRunContext(): string | undefined {
-  const store = useRunStore.getState();
-  if (!store.plan) return undefined;
+const EXAMPLE_OBJECTIVES = cannedObjectives
+  .slice(0, 3)
+  .map((o) => `"${o.label}"`)
+  .join(", ");
 
-  const { plan } = store;
-  const topAccounts = plan.accounts
-    .slice(0, 5)
-    .map((a) => `${a.name} (priority ${a.priorityScore}, ${a.industry}, ${a.region}) — ${a.whyItMatters}`)
-    .join("\n  ");
+let fallbackTurn = 0;
 
-  return [
-    `Objective: "${plan.objective}"`,
-    `Scenario: ${SCENARIO_LABELS[plan.scenarioId]}`,
-    `Selected play: ${plan.play.name} — ${plan.play.description}`,
-    `Segment: ${plan.play.segmentName} (filters: ${plan.play.segmentFilters.join("; ")})`,
-    `Target: ${plan.target} qualified meetings${store.region ? `, region filter: ${store.region}` : " (no region filter)"}`,
-    `Workflow status: ${store.stage}`,
-    `Segment matches ${plan.matchedCount} accounts total; showing the top ${plan.accounts.length} by priority:\n  ${topAccounts}`,
-  ].join("\n");
+/** Replies for questions asked before any plan exists (home screen or after a rejected plan). */
+function answerWithoutPlan(q: string): string {
+  if (/^(hi|hey|hello|yo|good (morning|afternoon|evening))\b/.test(q)) {
+    return `Hi! Give me a GTM objective and I'll turn it into a plan you can review. Try ${EXAMPLE_OBJECTIVES}.`;
+  }
+
+  if (/\b(what can you|what do you|capabilit|help me|what is this|who are you)/.test(q)) {
+    return (
+      "I'm Reo Operator, an AI GTM agent. You delegate an objective, and I find matching accounts, " +
+      "rank them by intent and ICP fit, map each buying committee, pick a GTM play and draft the outreach. " +
+      "Nothing goes out until you approve the plan."
+    );
+  }
+
+  if (/\b(how does|how do you|work|process|steps)\b/.test(q)) {
+    return (
+      "Each run goes through five steps: account discovery, prioritization, buyer mapping, play selection and outreach drafting. " +
+      "You'll see my reasoning as I go, then a plan on the right that you can edit, approve or reject."
+    );
+  }
+
+  if (/\b(signal|intent|data|source)/.test(q)) {
+    return (
+      "I rank accounts on developer intent signals, such as GitHub and package activity, product usage, sign-ups, hiring, social mentions and job changes," +
+      "combined with ICP fit. This prototype runs on sample data, so every company and person you'll see is made up."
+    );
+  }
+
+  if (/\b(approv|safe|send|automatic|without)/.test(q)) {
+    return (
+      "Nothing is sent automatically. I build the plan and the drafts, and the workflow is only created after you approve it. " +
+      "You can also change the target or region, or reject the plan and start over."
+    );
+  }
+
+  if (/\b(integrat|crm|salesforce|hubspot|slack|outreach|salesloft|apollo)/.test(q)) {
+    return (
+      "Approved plans enroll contacts in your sequencing tool (Outreach, Salesloft, Apollo.io, HubSpot or Salesforce) " +
+      "and post alerts to Slack. In this prototype those steps are simulated."
+    );
+  }
+
+  const fallbacks = [
+    `I work best from a GTM objective. Try ${EXAMPLE_OBJECTIVES}.`,
+    "I don't have a plan to talk about yet. Pick one of the objectives on the home screen, or describe the pipeline you want and I'll build one.",
+    'You can ask what I can do, how a run works, which signals I use, or whether anything sends automatically. Or just give me an objective, like "Reconnect with champions who\'ve changed jobs".',
+  ];
+  return fallbacks[fallbackTurn++ % fallbacks.length];
 }
 
-/** Routes a genuine question (not an objective, not a plan-change instruction) to the LLM assistant. */
+/**
+ * Answers a free-form question locally from the current run state. This is a
+ * prototype with mock data, so there is no LLM call: replies are composed from
+ * the plan that is already on screen.
+ */
+function answerQuestion(text: string): string {
+  const store = useRunStore.getState();
+  const { plan } = store;
+  const q = text.toLowerCase();
+
+  if (!plan) return answerWithoutPlan(q);
+
+  const top = plan.accounts[0];
+
+  if (/\b(why|top|first|priorit|score|rank)/.test(q) && top) {
+    return (
+      `${top.name} leads with a priority score of ${top.priorityScore}. ${top.whyItMatters} ` +
+      `Accounts are ranked on intent signals and ICP fit; the cards on the right show the signals behind each score.`
+    );
+  }
+
+  if (/\b(play|strategy|approach)\b/.test(q)) {
+    return `The selected play is "${plan.play.name}": ${plan.play.description}`;
+  }
+
+  if (/\b(segment|filter|criteria|icp)\b/.test(q)) {
+    return `This plan builds the "${plan.play.segmentName}" segment using these filters: ${plan.play.segmentFilters.join("; ")}.`;
+  }
+
+  if (/\b(how many|accounts?|companies)\b/.test(q)) {
+    const names = plan.accounts.slice(0, 3).map((a) => a.name).join(", ");
+    return `The segment matches ${plan.matchedCount} accounts. The highest-priority ones are ${names}.`;
+  }
+
+  if (/\b(who|contact|buyer|champion|committee|persona)/.test(q) && top) {
+    const people = top.contacts.map((c) => `${c.name} (${c.title}, ${c.role})`).join(", ");
+    return `At ${top.name}, the buying committee is ${people || "still being mapped"}. Each account card lists its own committee.`;
+  }
+
+  if (/\b(email|outreach|message|draft|sequence)/.test(q)) {
+    return `I've drafted outreach for the top ${plan.outreach.length} accounts. It's enrolled through ${plan.play.campaignTool} only after you approve the plan.`;
+  }
+
+  const regionNote = store.region ? `, filtered to ${store.region}` : "";
+  return (
+    `Current plan: ${SCENARIO_LABELS[plan.scenarioId]}, targeting ${plan.target} qualified meetings${regionNote}, ` +
+    `using the "${plan.play.name}" play across ${plan.matchedCount} accounts. ` +
+    `You can ask about the play, the segment, the top accounts or the outreach, or say "approve" to create the workflow.`
+  );
+}
+
+/** Answers a genuine question (not an objective, not a plan-change instruction) from local run state. */
 export async function handleGenericQuestion(rawText: string) {
   const store = useRunStore.getState();
   if (store.isBusy) return;
@@ -240,24 +328,10 @@ export async function handleGenericQuestion(rawText: string) {
   store.addMessage("user", rawText);
   store.setBusy(true);
   store.setThinking(true);
-
-  const fallback =
-    "I couldn't reach the assistant just now — mind rephrasing, or give me an objective to work on?";
-
-  try {
-    const res = await fetch("/api/assistant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: rawText, context: buildRunContext() }),
-    });
-    const data = await res.json().catch(() => null);
-    store.addMessage("assistant", res.ok && data?.reply ? (data.reply as string) : fallback);
-  } catch {
-    store.addMessage("assistant", fallback);
-  } finally {
-    store.setThinking(false);
-    store.setBusy(false);
-  }
+  await delay(600);
+  store.setThinking(false);
+  store.addMessage("assistant", answerQuestion(rawText));
+  store.setBusy(false);
 }
 
 export function startNewRun() {
