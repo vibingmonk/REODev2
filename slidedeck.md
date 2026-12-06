@@ -1,6 +1,3 @@
-Sure — here’s a clean copy-paste Markdown version of the final deck.
-
-```md
 # Reo Operator — Product Thesis
 
 ---
@@ -282,4 +279,3 @@ Then expand gradually:
 > **Reo has built the signal layer AI-native GTM can run on.**
 >
 > **Could it also become the operator that acts on those signals?**
-```

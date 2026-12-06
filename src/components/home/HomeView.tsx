@@ -7,9 +7,9 @@ import { SkillPillGrid } from "@/components/home/SkillPillGrid";
 
 function timeGreeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning, Achintya";
-  if (hour < 18) return "Good afternoon, Achintya";
-  return "Good evening, Achintya";
+  if (hour < 12) return "Good morning, Daniel";
+  if (hour < 18) return "Good afternoon, Daniel";
+  return "Good evening, Daniel";
 }
 
 export function HomeView() {
